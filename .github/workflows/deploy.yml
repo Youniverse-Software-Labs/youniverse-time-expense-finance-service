@@ -1,0 +1,48 @@
+name: Deploy
+
+on:
+    workflow_run:
+        workflows: ['Publish Docker']
+        types:
+            - completed
+
+jobs:
+    trigger-production:
+        if: ${{ github.event.workflow_run.conclusion == 'success' }}
+        runs-on: ubuntu-latest
+
+        outputs:
+          is-deploy: ${{ steps.trigger-deploy.outputs.is-deploy }}
+          version: ${{ steps.version.outputs.repository-version }}
+
+        steps:
+            - name: Set regex
+              id: trigger-deploy
+              uses: Youniverse-Software-Labs/.github/.github/actions/set-deploy-regex@v0.0.0
+              with:
+                environment: production
+                version: ${{ github.event.workflow_run.head_branch }}
+                version-prefix: "v"
+
+            - name: Set version
+              id: version
+              run: |
+                REPOSITORY_VERSION='${{ github.event.workflow_run.head_branch }}'
+                REPOSITORY_VERSION="${REPOSITORY_VERSION:1}"
+                echo "repository-version=$REPOSITORY_VERSION" >> $GITHUB_OUTPUT
+
+    deploy-production:
+        needs: trigger-production
+        runs-on: ubuntu-latest
+
+        if: ${{ needs.trigger-production.outputs.is-deploy == 'true' }}
+
+        steps:
+            - name: Deploy
+              uses: Youniverse-Software-Labs/.github/.github/actions/deploy-application@v0.0.0
+              with:
+                  environment: 'production'
+                  infrastructure-repository-name: ${{ vars.INFRASTRUCTURE_REPOSITORY_NAME }}
+                  application-name: ${{ github.event.repository.name }}
+                  docker-image-version: ${{ needs.trigger-production.outputs.version }}
+                  github-token: ${{ secrets.CI_TOKEN }}

@@ -1,0 +1,12 @@
+### POST Request to /category/create
+POST http://localhost:3000/category/create
+Content-Type: application/json
+
+{
+  "name": "Umsatzerlöse",
+  "parent_id": 2,
+  "keywords": ""
+}
+
+###
+

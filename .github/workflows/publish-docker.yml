@@ -1,0 +1,56 @@
+name: Publish Docker
+
+on:
+    workflow_run:
+        workflows: ['Lint / Test']
+        branches-ignore: [development, production]
+        types:
+            - completed
+    release:
+        types:
+            - published
+
+# Permissions to interact with GitHub's OIDC Token endpoint
+permissions:
+    id-token: write
+    contents: read
+
+jobs:
+    on-workflow-fail:
+        if: ${{ github.ref_type == 'branch' && github.event.workflow_run.conclusion == 'failure' }}
+
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: CI workflow failed
+              run: exit 1
+
+    publish-tag:
+        if: ${{ github.event_name == 'release' }}
+
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Compute Version Metadata
+              id: metadata
+              uses: Youniverse-Software-Labs/.github/.github/actions/compute-version-metadata@v0.0.0
+              with:
+                  repository-version-using: git-tag
+
+            - name: Authenticate AWS
+              uses: Youniverse-Software-Labs/.github/.github/actions/authenticate-aws-account@v0.0.0
+              with:
+                  role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+                  github-token: ${{ secrets.CI_TOKEN }}
+                  aws-region: eu-central-1
+
+            - name: Build Docker Image
+              uses: Youniverse-Software-Labs/.github/.github/actions/build-aws-ecr-docker@v0.0.0
+              with:
+                ecr-instance-name: "${{ steps.metadata.outputs.version-environment }}-${{ github.event.repository.name }}"
+                deployed-version-name: ${{ steps.metadata.outputs.version }}
+                node-auth-token: ${{ secrets.CI_TOKEN }}
+                commit-hash-short: ${{ steps.metadata.outputs.commit-hash-short }}

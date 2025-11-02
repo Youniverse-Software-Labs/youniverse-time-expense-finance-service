@@ -1,0 +1,40 @@
+# Ignore environment files
+.env
+
+# Node modules directory
+node_modules
+
+# Dist directory
+dist
+
+# Logs
+logs
+*.log
+
+# Temporary files
+*.tmp
+*.swp
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# IDE-specific files
+.idea/
+.vscode/
+*.iml
+
+# Docker files
+Dockerfile
+docker-compose.yml
+
+# Ignore build artifacts
+build
+coverage
+
+# Ignore Yarn and npm debug files
+yarn-error.log
+npm-debug.log
+
+# Ignore lock files
+yarn.lock

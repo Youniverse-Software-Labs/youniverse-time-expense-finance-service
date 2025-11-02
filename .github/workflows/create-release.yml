@@ -1,0 +1,36 @@
+name: Create Release
+
+concurrency:
+    group: ${{ github.ref_name }}
+    cancel-in-progress: true
+
+on:
+    push:
+        branches: [production]
+
+jobs:
+    create-tag:
+
+        runs-on: ubuntu-latest
+
+        steps:
+            - run: sudo rm -fr $GITHUB_WORKSPACE && mkdir $GITHUB_WORKSPACE
+            - name: Checkout
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+                  token: ${{ secrets.CI_TOKEN }}
+                  ref: ${{ github.event.workflow_run.head_branch }}
+
+            - name: Setup Node
+              uses: Youniverse-Software-Labs/.github/.github/actions/setup-node@v0.0.0
+              with:
+                  node-version: 20.9.0
+                  node-auth-token: ${{ secrets.CI_TOKEN }}
+
+            - name: Create Release
+              run: |
+                  GITHUB_REF=${{ github.ref_name }}
+                  npm run semantic-release
+              env:
+                  GITHUB_TOKEN: ${{ secrets.CI_TOKEN }}
